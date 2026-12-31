@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpiderDash — KratosPlays</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0b1120;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      gap: 14px;
+    }
+    .topbar {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .back-btn {
+      text-decoration: none;
+      background: #1e293b;
+      color: #e2e8f0;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: 1px solid #334155;
+    }
+    .back-btn:hover { background: #334155; }
+    h1 { font-size: 1.4rem; color: #f97316; font-weight: 900; letter-spacing: 0.5px; }
+    .stats {
+      display: flex;
+      gap: 12px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      flex-wrap: wrap;
+    }
+    .pill {
+      background: #1e293b;
+      border: 1px solid #334155;
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+    .pill.coin { color: #facc15; }
+    .pill.best { color: #38bdf8; }
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 720px;
+    }
+    canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: #0f172a;
+      border-radius: 16px;
+      border: 2px solid #334155;
+      touch-action: none;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(11, 17, 32, 0.84);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      gap: 12px;
+    }
+    .overlay.hidden { display: none; }
+    .overlay h2 { font-size: 2rem; color: #f97316; }
+    .overlay p { color: #cbd5e1; font-size: 0.95rem; max-width: 360px; }
+    .btn {
+      background: #f97316;
+      color: #fff;
+      border: none;
+      padding: 10px 24px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn:hover { background: #ea580c; }
+    .btn.secondary {
+      background: #1e293b;
+      border: 1px solid #475569;
+    }
+    .btn.secondary:hover { background: #334155; }
+    .active-powers {
+      display: flex;
+      gap: 8px;
+      min-height: 28px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .power-badge {
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid #475569;
+    }
+    .controls {
+      font-size: 0.85rem;
+      color: #94a3b8;
+      text-align: center;
+      max-width: 720px;
+    }
+    kbd {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #f8fafc;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 0.8rem;
+    }
+    /* Skin Shop */
+    .shop {
+      width: 100%;
+      max-width: 720px;
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .shop h3 {
+      font-size: 1rem;
+      margin-bottom: 12px;
+      color: #e2e8f0;
+    }
+    .skins-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 10px;
+    }
+    .skin-card {
+      background: #1e293b;
+      border: 2px solid #334155;
+      border-radius: 12px;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.12s;
+    }
+    .skin-card:hover { transform: translateY(-2px); }
+    .skin-card.equipped { border-color: #f97316; }
+    .skin-swatch {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 2px solid rgba(255,255,255,0.2);
+    }
+    .skin-name { font-size: 0.78rem; font-weight: 700; text-align: center; }
+    .skin-price { font-size: 0.72rem; color: #facc15; font-weight: 700; }
+    .skin-card.owned .skin-price { color: #38bdf8; }
+    .skin-card.equipped .skin-price { color: #f97316; }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="brand">
+      <a href="index.html" class="back-btn">← KratosPlays</a>
+      <h1>SpiderDash</h1>
+    </div>
+    <div class="stats">
+      <div class="pill">Score: <span id="scoreEl">0</span></div>
+      <div class="pill best">Best: <span id="bestEl">0</span></div>
+      <div class="pill coin">Coins: <span id="coinsEl">0</span></div>
+    </div>
+  </div>
+
+  <div class="active-powers" id="powersBar"></div>
+
+  <div class="canvas-wrap">
+    <canvas id="gameCanvas" width="720" height="460"></canvas>
+
+    <div class="overlay" id="startOverlay">
+      <h2>SpiderDash</h2>
+      <p>Switch lanes, jump over low barriers, slide under overhead beams, grab coins, and collect power-ups!</p>
+      <button class="btn" id="startBtn">Play Game</button>
+    </div>
+
+    <div class="overlay hidden" id="gameOverOverlay">
+      <h2>Game Over</h2>
+      <p>Score: <strong id="finalScore">0</strong> &nbsp;•&nbsp; Best: <strong id="finalBest">0</strong></p>
+      <p>Coins earned this run: <strong id="runCoinsEl" style="color:#facc15">0</strong></p>
+      <button class="btn" id="retryBtn">Play Again</button>
+    </div>
+  </div>
+
+  <p class="controls">
+    Move: <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> &nbsp;|&nbsp;
+    Jump: <kbd>↑</kbd> <kbd>W</kbd> <kbd>Space</kbd> &nbsp;|&nbsp;
+    Slide: <kbd>↓</kbd> <kbd>S</kbd> &nbsp;|&nbsp;
+    Mobile: <strong>Swipe</strong>
+  </p>
+
+  <div class="shop">
+    <h3>Character Skins Shop</h3>
+    <div class="skins-grid" id="skinsGrid"></div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const scoreEl = document.getElementById('scoreEl');
+    const bestEl = document.getElementById('bestEl');
+    const coinsEl = document.getElementById('coinsEl');
+    const powersBar = document.getElementById('powersBar');
+    const startOverlay = document.getElementById('startOverlay');
+    const gameOverOverlay = document.getElementById('gameOverOverlay');
+    const finalScoreEl = document.getElementById('finalScore');
+    const finalBestEl = document.getElementById('finalBest');
+    const runCoinsEl = document.getElementById('runCoinsEl');
+    const skinsGrid = document.getElementById('skinsGrid');
+
+    // ---- Saved Data (localStorage) ----
+    let bestScore = Number(localStorage.getItem('spiderdash_best')) || 0;
+    let totalCoins = Number(localStorage.getItem('spiderdash_coins')) || 0;
+    let ownedSkins = JSON.parse(localStorage.getItem('spiderdash_owned_skins')) || ['orange'];
+    let equippedSkinId = localStorage.getItem('spiderdash_skin') || 'orange';
+
+    const SKINS = [
+      { id: 'orange', name: 'Spider Blaze', color: '#f97316', eye: '#0f172a', accent: '#fed7aa', cost: 0 },
+      { id: 'cyan', name: 'Cyber Web', color: '#06b6d4', eye: '#0f172a', accent: '#a5f3fc', cost: 25 },
+      { id: 'crimson', name: 'Red Venom', color: '#ef4444', eye: '#f8fafc', accent: '#111827', cost: 50 },
+      { id: 'emerald', name: 'Neon Viper', color: '#10b981', eye: '#0f172a', accent: '#a7f3d0', cost: 80 },
+      { id: 'purple', name: 'Shadow Silk', color: '#a855f7', eye: '#facc15', accent: '#e9d5ff', cost: 120 },
+      { id: 'gold', name: 'Solar Gold', color: '#facc15', eye: '#0f172a', accent: '#fef08a', cost: 200 }
+    ];
+
+    function saveData() {
+      localStorage.setItem('spiderdash_best', bestScore);
+      localStorage.setItem('spiderdash_coins', totalCoins);
+      localStorage.setItem('spiderdash_owned_skins', JSON.stringify(ownedSkins));
+      localStorage.setItem('spiderdash_skin', equippedSkinId);
+    }
+
+    function getSkin() {
+      return SKINS.find(s => s.id === equippedSkinId) || SKINS[0];
+    }
+
+    function renderShop() {
+      bestEl.textContent = bestScore;
+      coinsEl.textContent = totalCoins;
+      skinsGrid.innerHTML = SKINS.map(skin => {
+        const owned = ownedSkins.includes(skin.id);
+        const equipped = skin.id === equippedSkinId;
+        const cls = equipped ? 'equipped' : owned ? 'owned' : '';
+        const label = equipped ? 'Equipped' : owned ? 'Equip' : `${skin.cost} coins`;
+        return `
+          <div class="skin-card ${cls}" data-id="${skin.id}">
+            <div class="skin-swatch" style="background:${skin.color}"></div>
+            <div class="skin-name">${skin.name}</div>
+            <div class="skin-price">${label}</div>
+          </div>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.skin-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const skin = SKINS.find(s => s.id === card.dataset.id);
+          if (!skin) return;
+          if (ownedSkins.includes(skin.id)) {
+            equippedSkinId = skin.id;
+            saveData();
+            renderShop();
+          } else if (totalCoins >= skin.cost) {
+            totalCoins -= skin.cost;
+            ownedSkins.push(skin.id);
+            equippedSkinId = skin.id;
+            saveData();
+            renderShop();
+          }
+        });
+      });
+    }
+
+    // ---- 3-Lane Game Geometry ----
+    const LANE_COUNT = 3;
+    const ROAD_TOP = 60;
+    const ROAD_BOTTOM = 440;
+    const PLAYER_Y = 365;
+
+    function getLaneX(lane, y) {
+      const t = (y - ROAD_TOP) / (ROAD_BOTTOM - ROAD_TOP);
+      const halfWidth = 70 + t * 210;
+      const centerX = canvas.width / 2;
+      const laneOffset = (lane - 1) * (halfWidth * 0.66);
+      return { x: centerX + laneOffset, scale: 0.35 + t * 0.85 };
+    }
+
+    // ---- Game State ----
+    let running = false;
+    let score = 0;
+    let runCoins = 0;
+    let speed = 0.006;
+    let playerLane = 1;
+    let playerVisualLane = 1;
+    let jumpTimer = 0;      // > 0 means airborne
+    let slideTimer = 0;     // > 0 means sliding
+    let shieldActive = false;
+    let magnetTimer = 0;    // frames
+    let boostTimer = 0;     // frames
+    let spawnTimer = 0;
+    let objects = [];       // { type: 'low'|'high'|'block'|'coin'|'magnet'|'shield'|'boost', lane, z }
+    let roadOffset = 0;
+    let animId = null;
+
+    function resetGame() {
+      score = 0;
+      runCoins = 0;
+      speed = 0.0065;
+      playerLane = 1;
+      playerVisualLane = 1;
+      jumpTimer = 0;
+      slideTimer = 0;
+      shieldActive = false;
+      magnetTimer = 0;
+      boostTimer = 0;
+      spawnTimer = 25;
+      objects = [];
+      roadOffset = 0;
+      scoreEl.textContent = '0';
+      updatePowersBar();
+    }
+
+    function startGame() {
+      resetGame();
+      running = true;
+      startOverlay.classList.add('hidden');
+      gameOverOverlay.classList.add('hidden');
+      if (animId) cancelAnimationFrame(animId);
+      loop();
+    }
+
+    function endGame() {
+      running = false;
+      if (score > bestScore) bestScore = Math.floor(score);
+      totalCoins += runCoins;
+      saveData();
+      renderShop();
+      finalScoreEl.textContent = Math.floor(score);
+      finalBestEl.textContent = bestScore;
+      runCoinsEl.textContent = runCoins;
+      gameOverOverlay.classList.remove('hidden');
+    }
+
+    function updatePowersBar() {
+      const badges = [];
+      if (shieldActive) badges.push(`<span class="power-badge" style="color:#38bdf8">🛡️ Shield Ready</span>`);
+      if (magnetTimer > 0) badges.push(`<span class="power-badge" style="color:#f472b6">🧲 Magnet ${(magnetTimer / 60).toFixed(1)}s</span>`);
+      if (boostTimer > 0) badges.push(`<span class="power-badge" style="color:#facc15">⚡ 2x Score ${(boostTimer / 60).toFixed(1)}s</span>`);
+      powersBar.innerHTML = badges.join('');
+    }
+
+    // ---- Controls ----
+    function moveLeft() { if (running && playerLane > 0) playerLane--; }
+    function moveRight() { if (running && playerLane < LANE_COUNT - 1) playerLane++; }
+    function doJump() {
+      if (running && jumpTimer <= 0) {
+        jumpTimer = 38;
+        slideTimer = 0;
+      }
+    }
+    function doSlide() {
+      if (running && slideTimer <= 0) {
+        slideTimer = 38;
+        jumpTimer = 0;
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) {
+        e.preventDefault();
+      }
+      if (!running && (e.code === 'Space' || e.code === 'Enter')) {
+        startGame();
+        return;
+      }
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') moveLeft();
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') moveRight();
+      if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') doJump();
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') doSlide();
+    });
+
+    // Touch Swipe Controls
+    let touchStartX = 0, touchStartY = 0;
+    canvas.addEventListener('touchstart', (e) => {
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+    canvas.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 24) {
+        dx > 0 ? moveRight() : moveLeft();
+      } else if (Math.abs(dy) > 24) {
+        dy < 0 ? doJump() : doSlide();
+      }
+    }, { passive: true });
+
+    document.getElementById('startBtn').addEventListener('click', startGame);
+    document.getElementById('retryBtn').addEventListener('click', startGame);
+
+    // ---- Spawning ----
+    function spawnWave() {
+      const lane = Math.floor(Math.random() * 3);
+      const r = Math.random();
+
+      if (r < 0.25) {
+        objects.push({ type: 'low', lane, z: 0 });
+      } else if (r < 0.50) {
+        objects.push({ type: 'high', lane, z: 0 });
+      } else if (r < 0.72) {
+        objects.push({ type: 'block', lane, z: 0 });
+      } else {
+        // Line of 3 coins
+        for (let i = 0; i < 3; i++) {
+          objects.push({ type: 'coin', lane, z: -i * 0.08 });
+        }
+      }
+
+      // Chance for bonus power-up in another lane
+      if (Math.random() < 0.14) {
+        const pLane = (lane + 1 + Math.floor(Math.random() * 2)) % 3;
+        const pTypes = ['magnet', 'shield', 'boost'];
+        objects.push({ type: pTypes[Math.floor(Math.random() * pTypes.length)], lane: pLane, z: 0 });
+      }
+    }
+
+    // ---- Update ----
+    function update() {
+      playerVisualLane += (playerLane - playerVisualLane) * 0.24;
+      if (jumpTimer > 0) jumpTimer--;
+      if (slideTimer > 0) slideTimer--;
+      if (magnetTimer > 0) magnetTimer--;
+      if (boostTimer > 0) boostTimer--;
+
+      roadOffset = (roadOffset + speed * 12) % 1;
+      speed = Math.min(0.0155, speed + 0.0000035);
+
+      const mult = boostTimer > 0 ? 2 : 1;
+      score += 0.22 * mult;
+      scoreEl.textContent = Math.floor(score);
+
+      spawnTimer--;
+      if (spawnTimer <= 0) {
+        spawnWave();
+        spawnTimer = Math.max(26, Math.floor(58 - speed * 1800));
+      }
+
+      const playerZ = (PLAYER_Y - ROAD_TOP) / (ROAD_BOTTOM - ROAD_TOP);
+
+      for (let i = objects.length - 1; i >= 0; i--) {
+        const o = objects[i];
+        o.z += speed;
+
+        // Magnet pulls coins toward player lane
+        if (o.type === 'coin' && magnetTimer > 0 && o.z > 0.3 && o.z < 0.95) {
+          o.lane += (playerLane - o.lane) * 0.18;
+        }
+
+        const sameLane = Math.abs(o.lane - playerVisualLane) < 0.42;
+        const hitZ = o.z > playerZ - 0.055 && o.z < playerZ + 0.055;
+
+        if (hitZ && sameLane) {
+          if (o.type === 'coin') {
+            runCoins++;
+            score += 5 * mult;
+            objects.splice(i, 1);
+            continue;
+          }
+          if (o.type === 'magnet') {
+            magnetTimer = 420; // 7 sec
+            objects.splice(i, 1);
+            continue;
+          }
+          if (o.type === 'shield') {
+            shieldActive = true;
+            objects.splice(i, 1);
+            continue;
+          }
+          if (o.type === 'boost') {
+            boostTimer = 360; // 6 sec
+            objects.splice(i, 1);
+            continue;
+          }
+
+          // Obstacles
+          let dodged = false;
+          if (o.type === 'low' && jumpTimer > 0) dodged = true;
+          if (o.type === 'high' && slideTimer > 0) dodged = true;
+
+          if (!dodged) {
+            if (shieldActive) {
+              shieldActive = false;
+              objects.splice(i, 1);
+              continue;
+            } else {
+              endGame();
+              return;
+            }
+          }
+        }
+
+        if (o.z > 1.15) objects.splice(i, 1);
+      }
+
+      updatePowersBar();
+    }
+
+    // ---- Draw ----
+    function drawRoad() {
+      // Sky / Background
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, ROAD_TOP);
+      bgGrad.addColorStop(0, '#020617');
+      bgGrad.addColorStop(1, '#1e1b4b');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, canvas.width, ROAD_TOP);
+
+      // Horizon glow
+      ctx.fillStyle = '#f97316';
+      ctx.fillRect(0, ROAD_TOP - 2, canvas.width, 3);
+
+      // Road trapezoid
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.moveTo(canvas.width / 2 - 70, ROAD_TOP);
+      ctx.lineTo(canvas.width / 2 + 70, ROAD_TOP);
+      ctx.lineTo(canvas.width / 2 + 280, ROAD_BOTTOM);
+      ctx.lineTo(canvas.width / 2 - 280, ROAD_BOTTOM);
+      ctx.closePath();
+      ctx.fill();
+
+      // Road edges
+      ctx.strokeStyle = '#f97316';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(canvas.width / 2 - 70, ROAD_TOP);
+      ctx.lineTo(canvas.width / 2 - 280, ROAD_BOTTOM);
+      ctx.moveTo(canvas.width / 2 + 70, ROAD_TOP);
+      ctx.lineTo(canvas.width / 2 + 280, ROAD_BOTTOM);
+      ctx.stroke();
+
+      // Lane dividers (animated dashes)
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.35)';
+      ctx.lineWidth = 2;
+      for (const frac of [-0.33, 0.33]) {
+        for (let d = 0; d < 8; d++) {
+          const z1 = ((d / 8) + roadOffset / 8) % 1;
+          const z2 = Math.min(1, z1 + 0.05);
+          const w1 = 70 + z1 * 210;
+          const w2 = 70 + z2 * 210;
+          ctx.beginPath();
+          ctx.moveTo(canvas.width / 2 + w1 * frac, ROAD_TOP + z1 * (ROAD_BOTTOM - ROAD_TOP));
+          ctx.lineTo(canvas.width / 2 + w2 * frac, ROAD_TOP + z2 * (ROAD_BOTTOM - ROAD_TOP));
+          ctx.stroke();
+        }
+      }
+    }
+
+    function drawObject(o) {
+      if (o.z < 0) return;
+      const y = ROAD_TOP + o.z * (ROAD_BOTTOM - ROAD_TOP);
+      const { x, scale } = getLaneX(o.lane, y);
+
+      if (o.type === 'coin') {
+        const r = 12 * scale;
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(x, y - 16 * scale, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        return;
+      }
+
+      if (o.type === 'magnet' || o.type === 'shield' || o.type === 'boost') {
+        const colors = { magnet: '#ec4899', shield: '#38bdf8', boost: '#facc15' };
+        const labels = { magnet: 'M', shield: 'S', boost: '2x' };
+        const r = 16 * scale;
+        ctx.fillStyle = colors[o.type];
+        ctx.beginPath();
+        ctx.arc(x, y - 20 * scale, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.font = `bold ${Math.max(10, 14 * scale)}px system-ui`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(labels[o.type], x, y - 20 * scale);
+        return;
+      }
+
+      if (o.type === 'low') {
+        const w = 70 * scale, h = 24 * scale;
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.roundRect(x - w / 2, y - h, w, h, 5 * scale);
+        ctx.fill();
+        ctx.fillStyle = '#fef2f2';
+        ctx.fillRect(x - w / 2 + 4 * scale, y - h + 4 * scale, w - 8 * scale, 5 * scale);
+      } else if (o.type === 'high') {
+        const w = 76 * scale, h = 22 * scale, gap = 26 * scale;
+        // Posts
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(x - w / 2, y - gap - h, 6 * scale, gap + h);
+        ctx.fillRect(x + w / 2 - 6 * scale, y - gap - h, 6 * scale, gap + h);
+        // Overhead beam
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.roundRect(x - w / 2 - 4 * scale, y - gap - h, w + 8 * scale, h, 5 * scale);
+        ctx.fill();
+      } else if (o.type === 'block') {
+        const w = 66 * scale, h = 62 * scale;
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath();
+        ctx.roundRect(x - w / 2, y - h, w, h, 6 * scale);
+        ctx.fill();
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(x - w / 2 + 6 * scale, y - h + 10 * scale, w - 12 * scale, 10 * scale);
+      }
+    }
+
+    function drawPlayer() {
+      const skin = getSkin();
+      const { x, scale } = getLaneX(playerVisualLane, PLAYER_Y);
+      const isSliding = slideTimer > 0;
+      const jumpLift = jumpTimer > 0 ? Math.sin((jumpTimer / 38) * Math.PI) * 72 : 0;
+
+      const w = 44 * scale;
+      const h = (isSliding ? 26 : 52) * scale;
+      const py = PLAYER_Y - h - jumpLift;
+
+      // Shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.beginPath();
+      ctx.ellipse(x, PLAYER_Y + 4, w * 0.55, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Shield halo
+      if (shieldActive) {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(x, py + h / 2, Math.max(w, h) * 0.72, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Body
+      ctx.fillStyle = skin.color;
+      ctx.beginPath();
+      ctx.roundRect(x - w / 2, py, w, h, 10 * scale);
+      ctx.fill();
+
+      // Accent stripe
+      ctx.fillStyle = skin.accent;
+      ctx.fillRect(x - w * 0.12, py + 4, w * 0.24, h - 8);
+
+      // Eyes / Visor
+      ctx.fillStyle = skin.eye;
+      ctx.beginPath();
+      ctx.roundRect(x - w * 0.34, py + h * 0.22, w * 0.26, h * 0.2, 4);
+      ctx.roundRect(x + w * 0.08, py + h * 0.22, w * 0.26, h * 0.2, 4);
+      ctx.fill();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawRoad();
+      const sorted = [...objects].sort((a, b) => a.z - b.z);
+      sorted.forEach(drawObject);
+      drawPlayer();
+    }
+
+    function loop() {
+      if (!running) return;
+      update();
+      draw();
+      animId = requestAnimationFrame(loop);
+    }
+
+    // Initial render
+    renderShop();
+    draw();
+  </script>
+</body>
+</html>
