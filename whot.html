@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kratos Whot (4 Players) — KratosPlays</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #070b14;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Orange Intro Screen */
+    #whotIntro {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: #f97316;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      transition: opacity 0.45s ease;
+    }
+    #whotIntro.hide {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .intro-title {
+      font-size: clamp(2rem, 6.5vw, 4rem);
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: #ffffff;
+      text-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+      animation: popTitle 0.6s ease-out forwards;
+    }
+    @keyframes popTitle {
+      0% { opacity: 0; transform: scale(0.75) translateY(14px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    header {
+      background: #0d1322;
+      border-bottom: 1px solid #1e293b;
+      padding: 12px 20px;
+    }
+    .nav {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .left-nav { display: flex; align-items: center; gap: 12px; }
+    .back-btn {
+      text-decoration: none;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .back-btn:hover { background: #334155; }
+    .brand { font-weight: 900; font-size: 1.2rem; color: #f97316; }
+    .new-game-btn {
+      background: #f97316;
+      color: #ffffff;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .new-game-btn:hover { background: #ea580c; }
+
+    .table-wrap {
+      max-width: 1080px;
+      width: 100%;
+      margin: 20px auto;
+      padding: 0 20px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* 3 AI Opponents */
+    .opponents {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    @media (max-width: 720px) {
+      .opponents { grid-template-columns: 1fr; }
+    }
+    .bot-box {
+      background: #0f172a;
+      border: 2px solid #1e293b;
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .bot-box.active-turn {
+      border-color: #f97316;
+      box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.25);
+    }
+    .bot-name { font-weight: 800; font-size: 0.95rem; }
+    .bot-cards {
+      background: #1e293b;
+      color: #fb923c;
+      font-weight: 900;
+      font-size: 0.84rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    /* Center Table: Market + Discard Pile */
+    .center-board {
+      background: radial-gradient(circle at top, #132820, #0b1612);
+      border: 2px solid #1f4235;
+      border-radius: 20px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .status-banner {
+      background: rgba(7, 11, 20, 0.82);
+      border: 1px solid #334155;
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #f8fafc;
+      text-align: center;
+    }
+    .piles {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      flex-wrap: wrap;
+    }
+    .pile-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .pile-label {
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #cbd5e1;
+    }
+
+    /* SVG Playing Card */
+    .card-btn {
+      width: 92px;
+      height: 132px;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      padding: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+      position: relative;
+    }
+    .card-btn:hover:not(:disabled) {
+      transform: translateY(-8px);
+      border-color: #f97316;
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.45);
+    }
+    .card-btn.playable {
+      border-color: #f97316;
+      box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.35);
+    }
+    .card-btn.market-back {
+      background: linear-gradient(135deg, #f97316, #c2410c);
+      border-color: #fdba74;
+    }
+    .card-btn:disabled {
+      opacity: 0.65;
+      cursor: default;
+      transform: none;
+    }
+
+    /* Player Hand */
+    .player-area {
+      background: #0f172a;
+      border: 2px solid #1e293b;
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .player-area.active-turn {
+      border-color: #f97316;
+    }
+    .player-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .player-title {
+      font-weight: 900;
+      font-size: 1rem;
+      color: #fb923c;
+    }
+    .draw-btn {
+      background: #334155;
+      color: #ffffff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+    .draw-btn:hover:not(:disabled) { background: #475569; }
+    .draw-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .hand {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      min-height: 136px;
+    }
+
+    /* Wild Shape Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 20px;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal-box {
+      background: #0f172a;
+      border: 2px solid #f97316;
+      border-radius: 16px;
+      padding: 22px;
+      max-width: 360px;
+      width: 100%;
+      text-align: center;
+    }
+    .modal-box h3 { font-size: 1.15rem; font-weight: 900; margin-bottom: 14px; }
+    .shape-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .shape-choice {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      text-transform: capitalize;
+    }
+    .shape-choice:hover { background: #f97316; border-color: #f97316; }
+
+    .rules-note {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Orange Intro -->
+  <div id="whotIntro">
+    <div class="intro-title">Kratos Whot</div>
+  </div>
+
+  <header>
+    <div class="nav">
+      <div class="left-nav">
+        <a href="index.html" class="back-btn">← KratosPlays</a>
+        <span class="brand">Kratos Whot (4 Players)</span>
+      </div>
+      <button class="new-game-btn" id="newGameBtn">New Match</button>
+    </div>
+  </header>
+
+  <main class="table-wrap">
+    <!-- 3 Opponents -->
+    <section class="opponents">
+      <div class="bot-box" id="bot1">
+        <span class="bot-name">Player 2 (Atlas)</span>
+        <span class="bot-cards" id="botCount1">5 cards</span>
+      </div>
+      <div class="bot-box" id="bot2">
+        <span class="bot-name">Player 3 (Freya)</span>
+        <span class="bot-cards" id="botCount2">5 cards</span>
+      </div>
+      <div class="bot-box" id="bot3">
+        <span class="bot-name">Player 4 (Thor)</span>
+        <span class="bot-cards" id="botCount3">5 cards</span>
+      </div>
+    </section>
+
+    <!-- Center Board -->
+    <section class="center-board">
+      <div class="status-banner" id="statusBanner">Dealing cards...</div>
+      <div class="piles">
+        <div class="pile-group">
+          <button class="card-btn market-back" id="marketCardBtn" title="Draw from Market">
+            <svg viewBox="0 0 80 120" width="76" height="114">
+              <rect x="6" y="6" width="68" height="108" rx="8" fill="none" stroke="#fed7aa" stroke-width="2.5" stroke-dasharray="5 4"/>
+              <text x="40" y="66" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="900">WHOT</text>
+            </svg>
+          </button>
+          <span class="pile-label" id="marketCountLabel">Market (0)</span>
+        </div>
+
+        <div class="pile-group">
+          <div class="card-btn" id="discardCardSlot" style="cursor:default;"></div>
+          <span class="pile-label" id="activeShapeLabel">Top Pile</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Player 1 (You) -->
+    <section class="player-area" id="playerArea">
+      <div class="player-header">
+        <span class="player-title">You (Player 1)</span>
+        <button class="draw-btn" id="drawActionBtn" disabled>Draw Card</button>
+      </div>
+      <div class="hand" id="playerHand"></div>
+      <p class="rules-note">
+        <strong>Specials:</strong> 1 = Hold On (play again) · 2 = Pick Two (stack 2s to pass) · 5 = Pick Three (stack 5s to pass) · 8 = Suspension (skip next) · 14 = General Market (others draw 1, you play again) · 20 = Whot (call shape)
+      </p>
+    </section>
+  </main>
+
+  <!-- Shape Picker Modal for WHOT (20) -->
+  <div class="modal-backdrop" id="shapeModal">
+    <div class="modal-box">
+      <h3>Choose Next Shape</h3>
+      <div class="shape-grid">
+        <button class="shape-choice" data-shape="circle">● Circle</button>
+        <button class="shape-choice" data-shape="triangle">▲ Triangle</button>
+        <button class="shape-choice" data-shape="cross">✚ Cross</button>
+        <button class="shape-choice" data-shape="square">■ Square</button>
+        <button class="shape-choice" data-shape="star" style="grid-column: span 2;">★ Star</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SHAPES = ["circle", "triangle", "cross", "square", "star"];
+    const PLAYER_NAMES = ["You", "Atlas", "Freya", "Thor"];
+
+    let market = [];
+    let discard = [];
+    let hands = [[], [], [], []];
+    let currentPlayer = 0;
+    let activeShape = null;
+    let pendingPick = 0; // stacked 2s or 5s
+    let pendingPickType = null; // 2 or 5
+    let gameOver = false;
+    let awaitingShapeForIndex = null;
+
+    const statusBanner = document.getElementById("statusBanner");
+    const marketCountLabel = document.getElementById("marketCountLabel");
+    const activeShapeLabel = document.getElementById("activeShapeLabel");
+    const discardCardSlot = document.getElementById("discardCardSlot");
+    const playerHandEl = document.getElementById("playerHand");
+    const drawActionBtn = document.getElementById("drawActionBtn");
+    const marketCardBtn = document.getElementById("marketCardBtn");
+    const playerArea = document.getElementById("playerArea");
+    const shapeModal = document.getElementById("shapeModal");
+
+    function buildDeck() {
+      const deck = [];
+      const sets = {
+        circle: [1, 2, 3, 4, 5, 7, 8, 10, 11, 12, 13, 14],
+        triangle: [1, 2, 3, 4, 5, 7, 8, 10, 11, 12, 13, 14],
+        cross: [1, 2, 3, 5, 7, 10, 11, 13, 14],
+        square: [1, 2, 3, 5, 7, 10, 11, 13, 14],
+        star: [1, 2, 3, 4, 5, 7, 8]
+      };
+      for (const shape of SHAPES) {
+        for (const num of sets[shape]) {
+          deck.push({ shape, num });
+        }
+      }
+      for (let i = 0; i < 5; i++) {
+        deck.push({ shape: "whot", num: 20 });
+      }
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      return deck;
+    }
+
+    function replenishMarketIfNeeded() {
+      if (market.length === 0 && discard.length > 1) {
+        const top = discard.pop();
+        market = discard;
+        discard = [top];
+        for (let i = market.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [market[i], market[j]] = [market[j], market[i]];
+        }
+      }
+    }
+
+    function drawOneCard(playerIdx) {
+      replenishMarketIfNeeded();
+      if (market.length === 0) return null;
+      const c = market.pop();
+      hands[playerIdx].push(c);
+      return c;
+    }
+
+    function shapeSymbolSvg(shape, color) {
+      if (shape === "circle") {
+        return `<circle cx="40" cy="60" r="18" fill="${color}"/>`;
+      }
+      if (shape === "triangle") {
+        return `<polygon points="40,40 20,76 60,76" fill="${color}"/>`;
+      }
+      if (shape === "cross") {
+        return `<path d="M33 42 H47 V53 H58 V67 H47 V78 H33 V67 H22 V53 H33 Z" fill="${color}"/>`;
+      }
+      if (shape === "square") {
+        return `<rect x="23" y="43" width="34" height="34" rx="4" fill="${color}"/>`;
+      }
+      if (shape === "star") {
+        return `<polygon points="40,39 45,52 59,52 48,60 52,74 40,66 28,74 32,60 21,52 35,52" fill="${color}"/>`;
+      }
+      return `<text x="40" y="65" text-anchor="middle" fill="#f97316" font-size="16" font-weight="900">WHOT</text>`;
+    }
+
+    function cardColor(shape) {
+      const map = {
+        circle: "#2563eb",
+        triangle: "#ea580c",
+        cross: "#16a34a",
+        square: "#9333ea",
+        star: "#dc2626",
+        whot: "#0f172a"
+      };
+      return map[shape] || "#0f172a";
+    }
+
+    function renderCardSvg(card) {
+      const col = cardColor(card.shape);
+      const label = card.num === 20 ? "20" : String(card.num);
+      return `
+        <svg viewBox="0 0 80 120" width="82" height="122" aria-label="${label} ${card.shape}">
+          <text x="10" y="20" fill="${col}" font-size="14" font-weight="900">${label}</text>
+          <text x="70" y="112" text-anchor="end" fill="${col}" font-size="14" font-weight="900">${label}</text>
+          ${shapeSymbolSvg(card.shape, col)}
+        </svg>
+      `;
+    }
+
+    function canPlayCard(card) {
+      if (gameOver) return false;
+      const top = discard[discard.length - 1];
+      if (!top) return true;
+
+      if (pendingPick > 0) {
+        return card.num === pendingPickType;
+      }
+      if (card.num === 20) return true;
+      return card.shape === activeShape || card.num === top.num;
+    }
+
+    function nextPlayerIndex(fromIdx, steps = 1) {
+      return (fromIdx + steps) % 4;
+    }
+
+    function checkWin(playerIdx) {
+      if (hands[playerIdx].length === 0) {
+        gameOver = true;
+        renderAll();
+        statusBanner.style.color = playerIdx === 0 ? "#34d399" : "#fb923c";
+        statusBanner.textContent = playerIdx === 0
+          ? "You emptied your hand first! You win Kratos Whot!"
+          : `${PLAYER_NAMES[playerIdx]} emptied their hand and won the round!`;
+        return true;
+      }
+      return false;
+    }
+
+    function applyCardEffect(playerIdx, card) {
+      discard.push(card);
+
+      if (checkWin(playerIdx)) return;
+
+      if (card.num === 20) {
+        activeShape = null;
+        if (playerIdx === 0) {
+          awaitingShapeForIndex = playerIdx;
+          shapeModal.classList.add("show");
+          return;
+        } else {
+          // Bot picks its most common shape
+          const counts = {};
+          for (const c of hands[playerIdx]) {
+            if (c.shape !== "whot") counts[c.shape] = (counts[c.shape] || 0) + 1;
+          }
+          const chosen = SHAPES.reduce((best, s) => ((counts[s] || 0) > (counts[best] || 0) ? s : best), "circle");
+          activeShape = chosen;
+          statusBanner.textContent = `${PLAYER_NAMES[playerIdx]} played WHOT and called ${chosen.toUpperCase()}!`;
+          currentPlayer = nextPlayerIndex(playerIdx, 1);
+          renderAll();
+          queueBotIfNeeded();
+          return;
+        }
+      }
+
+      activeShape = card.shape;
+
+      if (card.num === 1) {
+        statusBanner.textContent = `${PLAYER_NAMES[playerIdx]} played HOLD ON — play again!`;
+        currentPlayer = playerIdx;
+      } else if (card.num === 2) {
+        pendingPick += 2;
+        pendingPickType = 2;
+        currentPlayer = nextPlayerIndex(playerIdx, 1);
+        statusBanner.textContent = `${PLAYER_NAMES[playerIdx]} played PICK TWO! (Stack: ${pendingPick})`;
+      } else if (card.num === 5) {
+        pendingPick += 3;
+        pendingPickType = 5;
+        currentPlayer = nextPlayerIndex(playerIdx, 1);
+        statusBanner.textContent = `${PLAYER_NAMES[playerIdx]} played PICK THREE! (Stack: ${pendingPick})`;
+      } else if (card.num === 8) {
+        const skipped = nextPlayerIndex(playerIdx, 1);
+        currentPlayer = nextPlayerIndex(playerIdx, 2);
+        statusBanner.textContent = `${PLAYER_NAMES[playerIdx]} suspended ${PLAYER_NAMES[skipped]}!`;
+      } else if (card.num === 14) {
+        for (let i = 0; i < 4; i++) {
+          if (i !== playerIdx) drawOneCard(i);
+        }
+        statusBanner.textContent = `${PLAYER_NAMES[playerIdx]} called GENERAL MARKET — everyone else drew 1!`;
+        currentPlayer = playerIdx;
+      } else {
+        currentPlayer = nextPlayerIndex(playerIdx, 1);
+        statusBanner.textContent = `${PLAYER_NAMES[playerIdx]} played ${card.num} ${card.shape}. ${PLAYER_NAMES[currentPlayer]}'s turn.`;
+      }
+
+      renderAll();
+      queueBotIfNeeded();
+    }
+
+    function handlePlayerDraw() {
+      if (gameOver || currentPlayer !== 0 || awaitingShapeForIndex !== null) return;
+
+      if (pendingPick > 0) {
+        for (let i = 0; i < pendingPick; i++) drawOneCard(0);
+        statusBanner.textContent = `You drew ${pendingPick} cards for ${pendingPickType === 2 ? "Pick Two" : "Pick Three"}!`;
+        pendingPick = 0;
+        pendingPickType = null;
+        currentPlayer = nextPlayerIndex(0, 1);
+      } else {
+        drawOneCard(0);
+        statusBanner.textContent = "You went to market and drew 1 card.";
+        currentPlayer = nextPlayerIndex(0, 1);
+      }
+
+      renderAll();
+      queueBotIfNeeded();
+    }
+
+    function playCard(playerIdx, cardIndex) {
+      if (gameOver || currentPlayer !== playerIdx || awaitingShapeForIndex !== null) return;
+      const card = hands[playerIdx][cardIndex];
+      if (!card || !canPlayCard(card)) return;
+      hands[playerIdx].splice(cardIndex, 1);
+      applyCardEffect(playerIdx, card);
+    }
+
+    function queueBotIfNeeded() {
+      if (gameOver || currentPlayer === 0) return;
+
+      setTimeout(() => {
+        if (gameOver || currentPlayer === 0) return;
+        const idx = currentPlayer;
+        const playableIdx = hands[idx].findIndex(c => canPlayCard(c));
+
+        if (playableIdx !== -1) {
+          const card = hands[idx].splice(playableIdx, 1)[0];
+          applyCardEffect(idx, card);
+        } else {
+          if (pendingPick > 0) {
+            const count = pendingPick;
+            for (let i = 0; i < count; i++) drawOneCard(idx);
+            pendingPick = 0;
+            pendingPickType = null;
+            statusBanner.textContent = `${PLAYER_NAMES[idx]} drew ${count} cards!`;
+          } else {
+            drawOneCard(idx);
+            statusBanner.textContent = `${PLAYER_NAMES[idx]} went to market.`;
+          }
+          currentPlayer = nextPlayerIndex(idx, 1);
+          renderAll();
+          queueBotIfNeeded();
+        }
+      }, 750);
+    }
+
+    function renderAll() {
+      for (let i = 1; i <= 3; i++) {
+        document.getElementById(`botCount${i}`).textContent = `${hands[i].length} ${hands[i].length === 1 ? "card" : "cards"}`;
+        document.getElementById(`bot${i}`).classList.toggle("active-turn", currentPlayer === i && !gameOver);
+      }
+
+      playerArea.classList.toggle("active-turn", currentPlayer === 0 && !gameOver);
+      marketCountLabel.textContent = `Market (${market.length})`;
+
+      const top = discard[discard.length - 1];
+      discardCardSlot.innerHTML = top ? renderCardSvg(top) : "";
+      activeShapeLabel.textContent = activeShape ? `Active Shape: ${activeShape.toUpperCase()}` : "Top Pile";
+
+      const isMyTurn = currentPlayer === 0 && !gameOver && awaitingShapeForIndex === null;
+      drawActionBtn.disabled = !isMyTurn;
+      marketCardBtn.disabled = !isMyTurn;
+      drawActionBtn.textContent = pendingPick > 0 ? `Pick ${pendingPick}` : "Draw Card";
+
+      playerHandEl.innerHTML = "";
+      hands[0].forEach((card, idx) => {
+        const btn = document.createElement("button");
+        const allowed = isMyTurn && canPlayCard(card);
+        btn.className = "card-btn" + (allowed ? " playable" : "");
+        btn.disabled = !allowed;
+        btn.innerHTML = renderCardSvg(card);
+        btn.addEventListener("click", () => playCard(0, idx));
+        playerHandEl.appendChild(btn);
+      });
+    }
+
+    function startNewMatch() {
+      market = buildDeck();
+      discard = [];
+      hands = [[], [], [], []];
+      currentPlayer = 0;
+      pendingPick = 0;
+      pendingPickType = null;
+      gameOver = false;
+      awaitingShapeForIndex = null;
+      shapeModal.classList.remove("show");
+      statusBanner.style.color = "#f8fafc";
+
+      for (let r = 0; r < 5; r++) {
+        for (let p = 0; p < 4; p++) {
+          drawOneCard(p);
+        }
+      }
+
+      // Start discard pile with a non-whot card
+      let starter = market.pop();
+      while (starter && starter.num === 20 && market.length > 0) {
+        market.unshift(starter);
+        starter = market.pop();
+      }
+      discard.push(starter);
+      activeShape = starter.shape;
+
+      statusBanner.textContent = `Your turn! Match ${starter.num} or ${starter.shape.toUpperCase()}.`;
+      renderAll();
+    }
+
+    document.querySelectorAll(".shape-choice").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (awaitingShapeForIndex === null) return;
+        const idx = awaitingShapeForIndex;
+        awaitingShapeForIndex = null;
+        activeShape = btn.dataset.shape;
+        shapeModal.classList.remove("show");
+        statusBanner.textContent = `You called ${activeShape.toUpperCase()}!`;
+        currentPlayer = nextPlayerIndex(idx, 1);
+        renderAll();
+        queueBotIfNeeded();
+      });
+    });
+
+    drawActionBtn.addEventListener("click", handlePlayerDraw);
+    marketCardBtn.addEventListener("click", handlePlayerDraw);
+    document.getElementById("newGameBtn").addEventListener("click", startNewMatch);
+
+    // Orange intro splash
+    const whotIntro = document.getElementById("whotIntro");
+    setTimeout(() => {
+      whotIntro.classList.add("hide");
+      setTimeout(() => {
+        whotIntro.style.display = "none";
+      }, 450);
+    }, 1300);
+
+    startNewMatch();
+  </script>
+</body>
+</html>

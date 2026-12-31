@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KratosPlays — Game Hub</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #070b14;
+      color: #f8fafc;
+      min-height: 100vh;
+    }
+
+    /* Intro Overlay */
+    #intro {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: #f97316;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      transition: opacity 0.45s ease;
+    }
+    #intro.fade-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* PS Gamepad */
+    #gamepadStage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      animation: padPop 0.65s ease-out forwards, padBreathe 1.4s ease-in-out 0.65s infinite;
+      transition: transform 0.45s ease, opacity 0.45s ease;
+    }
+    #gamepadStage.out {
+      opacity: 0;
+      transform: scale(1.35);
+    }
+    @keyframes padPop {
+      0% { opacity: 0; transform: scale(0.4); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    @keyframes padBreathe {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-8px) scale(1.04); }
+    }
+
+    /* KRATOZ_PLAYZ Title */
+    #titleStage {
+      display: none;
+      text-align: center;
+      transition: transform 0.45s ease, opacity 0.45s ease;
+    }
+    #titleStage.show {
+      display: block;
+    }
+    #titleStage.closing {
+      opacity: 0;
+      transform: scaleY(0.05) scaleX(1.1);
+    }
+    .brand-letters {
+      font-size: clamp(2rem, 7vw, 4.5rem);
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: #ffffff;
+      text-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
+      user-select: none;
+    }
+    .char-anim {
+      display: inline-block;
+      opacity: 0;
+      transform: translateY(-24px);
+      animation: dropLetter 0.32s ease-out forwards;
+    }
+    @keyframes dropLetter {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Loader Stage */
+    #loaderStage {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      max-width: 320px;
+    }
+    #loaderStage.show {
+      display: flex;
+    }
+    .load-label {
+      font-size: 0.85rem;
+      font-weight: 800;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: #ffffff;
+    }
+    .bar-bg {
+      width: 100%;
+      height: 12px;
+      background: rgba(0, 0, 0, 0.28);
+      border-radius: 999px;
+      overflow: hidden;
+      padding: 2px;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: #ffffff;
+      border-radius: 999px;
+      transition: width 0.08s linear;
+    }
+    .pct-label {
+      font-family: monospace;
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: #ffffff;
+    }
+
+    /* Main Hub */
+    #hub {
+      display: block;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(7, 11, 20, 0.9);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid #1e293b;
+    }
+    .nav-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 20px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .logo {
+      font-weight: 900;
+      font-size: 1.15rem;
+      letter-spacing: 0.06em;
+      color: #ffffff;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .logo span { color: #f97316; }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #f97316;
+      display: inline-block;
+    }
+    .replay-btn {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .replay-btn:hover {
+      background: #f97316;
+      border-color: #f97316;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+    .hero {
+      padding: 56px 0 36px;
+      text-align: center;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(249, 115, 22, 0.16);
+      color: #fb923c;
+      border: 1px solid rgba(249, 115, 22, 0.35);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    .hero h1 {
+      font-size: clamp(2.1rem, 5vw, 3.5rem);
+      font-weight: 900;
+      line-height: 1.1;
+      margin-bottom: 12px;
+    }
+    .hero h1 span { color: #f97316; }
+    .hero p {
+      color: #94a3b8;
+      max-width: 580px;
+      margin: 0 auto;
+      font-size: 0.98rem;
+      line-height: 1.5;
+    }
+
+    .section-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .section-bar h2 {
+      font-size: 1.4rem;
+      font-weight: 800;
+    }
+    #searchBox {
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      width: 240px;
+      max-width: 100%;
+    }
+    #searchBox:focus {
+      outline: none;
+      border-color: #f97316;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 20px;
+      padding-bottom: 64px;
+    }
+    .card {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .card:hover {
+      border-color: rgba(249, 115, 22, 0.65);
+    }
+    .thumb {
+      height: 160px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3.5rem;
+      position: relative;
+    }
+    .thumb.runner { background: linear-gradient(135deg, #f97316, #ea580c); }
+    .thumb.fighter { background: linear-gradient(135deg, #7c3aed, #4338ca); }
+    .thumb.quiz { background: linear-gradient(135deg, #f59e0b, #d97706); }
+    .thumb.race { background: linear-gradient(135deg, #10b981, #047857); }
+    .thumb.whot { background: linear-gradient(135deg, #e11d48, #9f1239); }
+    .thumb.memory { background: linear-gradient(135deg, #06b6d4, #0369a1); }
+    .tag {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: rgba(7, 11, 20, 0.78);
+      color: #f8fafc;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .card-body {
+      padding: 18px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .card-body h3 {
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .card-body p {
+      color: #94a3b8;
+      font-size: 0.88rem;
+      line-height: 1.45;
+    }
+    .play-link {
+      display: block;
+      text-align: center;
+      text-decoration: none;
+      background: #f97316;
+      color: #ffffff;
+      font-weight: 800;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+    }
+    .play-link:hover { background: #ea580c; }
+
+    footer {
+      border-top: 1px solid #1e293b;
+      text-align: center;
+      padding: 20px;
+      color: #64748b;
+      font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Intro Splash -->
+  <div id="intro">
+    <div id="gamepadStage">
+      <svg viewBox="0 0 240 150" width="240" height="150" aria-label="PS Gamepad">
+        <path fill="#111827" d="M62 32h116c18 0 32 14 36 36l12 52c3 14-7 26-20 26-9 0-16-5-21-13l-16-23c-3-4-7-6-12-6H83c-5 0-9 2-12 6l-16 23c-5 8-12 13-21 13-13 0-23-12-20-26l12-52c4-22 18-36 36-36z"/>
+        <rect x="92" y="38" width="56" height="6" rx="3" fill="#38bdf8"/>
+        <rect x="86" y="48" width="68" height="32" rx="6" fill="#1f2937" stroke="#374151" stroke-width="2"/>
+        <g fill="#e5e7eb">
+          <rect x="46" y="56" width="12" height="32" rx="3"/>
+          <rect x="36" y="66" width="32" height="12" rx="3"/>
+        </g>
+        <circle cx="176" cy="58" r="6" fill="#22c55e"/>
+        <circle cx="192" cy="72" r="6" fill="#ef4444"/>
+        <circle cx="176" cy="86" r="6" fill="#3b82f6"/>
+        <circle cx="160" cy="72" r="6" fill="#ec4899"/>
+        <circle cx="88" cy="100" r="14" fill="#374151" stroke="#0f172a" stroke-width="3"/>
+        <circle cx="152" cy="100" r="14" fill="#374151" stroke="#0f172a" stroke-width="3"/>
+      </svg>
+    </div>
+
+    <div id="titleStage">
+      <div id="animatedTitle" class="brand-letters"></div>
+    </div>
+
+    <div id="loaderStage">
+      <div class="load-label">Loading Games...</div>
+      <div class="bar-bg">
+        <div id="barFill" class="bar-fill"></div>
+      </div>
+      <div id="pctLabel" class="pct-label">0%</div>
+    </div>
+  </div>
+
+  <!-- Main Hub -->
+  <div id="hub">
+    <header>
+      <div class="nav-inner">
+        <a href="#" class="logo"><span class="dot"></span>KRATOZ<span>_PLAYZ</span></a>
+        <button class="replay-btn" id="replayBtn">Replay Intro</button>
+      </div>
+    </header>
+
+    <div class="container">
+      <section class="hero">
+        <div class="badge">KratosPlays Arcade</div>
+        <h1>All six games in <span>one place</span></h1>
+        <p>Pick any of the six games in your KratosPlays hub: SpiderDash, Kratos Brawl, Kratos Quiz Game, Kratos Bike Race, Kratos Whot, and Kratos Memory Room.</p>
+      </section>
+
+      <div class="section-bar">
+        <h2>Games (6)</h2>
+        <input type="text" id="searchBox" placeholder="Search games..." />
+      </div>
+
+      <div class="grid" id="gamesGrid">
+        <!-- 1 -->
+        <article class="card" data-search="spiderdash runner endless coins skins">
+          <div class="thumb runner">
+            <span class="tag">Endless Runner</span>
+            <span>🕸️</span>
+          </div>
+          <div class="card-body">
+            <div>
+              <h3>SpiderDash</h3>
+              <p>3-lane runner with jumping, sliding, coins, power-ups, and character skins.</p>
+            </div>
+            <a class="play-link" href="game.html">Play Now</a>
+          </div>
+        </article>
+
+        <!-- 2 -->
+        <article class="card" data-search="kratos brawl fighting mage archer hand to hand swordsman">
+          <div class="thumb fighter">
+            <span class="tag">1v1 Fighter</span>
+            <span>⚔️</span>
+          </div>
+          <div class="card-body">
+            <div>
+              <h3>Kratos Brawl</h3>
+              <p>Choose Mage, Archer, Hand-to-Hand, or Swordsman with specials, shields, combos, and ultimates.</p>
+            </div>
+            <a class="play-link" href="fight.html">Play Now</a>
+          </div>
+        </article>
+
+        <!-- 3 -->
+        <article class="card" data-search="kratos quiz game trivia millionaire easy normal hard">
+          <div class="thumb quiz">
+            <span class="tag">Quiz Game</span>
+            <span>❓</span>
+          </div>
+          <div class="card-body">
+            <div>
+              <h3>Kratos Quiz Game</h3>
+              <p>Answer fun questions across Easy, Normal, and Hard modes with Host Kratos.</p>
+            </div>
+            <a class="play-link" href="quiz.html">Play Now</a>
+          </div>
+        </article>
+
+        <!-- 4 -->
+        <article class="card" data-search="kratos bike race racing bikes spacebar spam 4 lanes">
+          <div class="thumb race">
+            <span class="tag">Bike Race</span>
+            <span>🏍️</span>
+          </div>
+          <div class="card-body">
+            <div>
+              <h3>Kratos Bike Race</h3>
+              <p>4-bike race where spamming Spacebar pushes your bike ahead to the finish line.</p>
+            </div>
+            <a class="play-link" href="race.html">Play Now</a>
+          </div>
+        </article>
+
+        <!-- 5 -->
+        <article class="card" data-search="kratos whot 4 player card game pick two pick three hold on">
+          <div class="thumb whot">
+            <span class="tag">4-Player Cards</span>
+            <span>🃏</span>
+          </div>
+          <div class="card-body">
+            <div>
+              <h3>Kratos Whot</h3>
+              <p>Full 4-player Whot match with shape/number matching, Hold On, Pick Two, Pick Three, and Whot.</p>
+            </div>
+            <a class="play-link" href="whot.html">Play Now</a>
+          </div>
+        </article>
+
+        <!-- 6 -->
+        <article class="card" data-search="kratos memory room 3d living room bedroom 8 rounds memorize changed">
+          <div class="thumb memory">
+            <span class="tag">3D Memory</span>
+            <span>🏠</span>
+          </div>
+          <div class="card-body">
+            <div>
+              <h3>Kratos Memory Room</h3>
+              <p>Memorize a living room or bedroom across 8 rounds and spot whether something changed.</p>
+            </div>
+            <a class="play-link" href="memory.html">Play Now</a>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <footer>KratosPlays (KRATOZ_PLAYZ)</footer>
+  </div>
+
+  <script>
+    const intro = document.getElementById('intro');
+    const gamepadStage = document.getElementById('gamepadStage');
+    const titleStage = document.getElementById('titleStage');
+    const animatedTitle = document.getElementById('animatedTitle');
+    const loaderStage = document.getElementById('loaderStage');
+    const barFill = document.getElementById('barFill');
+    const pctLabel = document.getElementById('pctLabel');
+
+    const BRAND = 'KRATOZ_PLAYZ';
+    let timers = [];
+    let barTimer = null;
+
+    function clearAllTimers() {
+      timers.forEach(t => clearTimeout(t));
+      timers = [];
+      if (barTimer) {
+        clearInterval(barTimer);
+        barTimer = null;
+      }
+    }
+
+    function startSequence() {
+      clearAllTimers();
+
+      intro.style.display = 'flex';
+      intro.classList.remove('fade-out');
+
+      gamepadStage.style.display = 'flex';
+      gamepadStage.classList.remove('out');
+
+      titleStage.classList.remove('show', 'closing');
+      animatedTitle.innerHTML = '';
+
+      loaderStage.classList.remove('show');
+      barFill.style.width = '0%';
+      pctLabel.textContent = '0%';
+
+      timers.push(setTimeout(() => {
+        gamepadStage.classList.add('out');
+      }, 1500));
+
+      timers.push(setTimeout(() => {
+        gamepadStage.style.display = 'none';
+        animatedTitle.innerHTML = BRAND.split('')
+          .map((ch, idx) => `<span class="char-anim" style="animation-delay:${idx * 65}ms">${ch === '_' ? '&nbsp;' : ch}</span>`)
+          .join('');
+        titleStage.classList.add('show');
+      }, 1950));
+
+      timers.push(setTimeout(() => {
+        titleStage.classList.add('closing');
+      }, 3450));
+
+      timers.push(setTimeout(() => {
+        titleStage.classList.remove('show', 'closing');
+        loaderStage.classList.add('show');
+
+        let pct = 0;
+        barTimer = setInterval(() => {
+          pct += 10;
+          if (pct >= 100) {
+            pct = 100;
+            clearInterval(barTimer);
+            barTimer = null;
+            barFill.style.width = '100%';
+            pctLabel.textContent = '100%';
+
+            timers.push(setTimeout(() => {
+              intro.classList.add('fade-out');
+              timers.push(setTimeout(() => {
+                intro.style.display = 'none';
+              }, 450));
+            }, 250));
+          } else {
+            barFill.style.width = pct + '%';
+            pctLabel.textContent = pct + '%';
+          }
+        }, 85);
+      }, 3900));
+    }
+
+    document.getElementById('replayBtn').addEventListener('click', () => {
+      window.scrollTo(0, 0);
+      startSequence();
+    });
+
+    document.getElementById('searchBox').addEventListener('input', (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      document.querySelectorAll('#gamesGrid .card').forEach(card => {
+        const match = card.dataset.search.includes(q);
+        card.style.display = match ? 'flex' : 'none';
+      });
+    });
+
+    startSequence();
+  </script>
+</body>
+</html>

@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kratos Brawl — KratosPlays</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #090d16;
+      color: #f8fafc;
+      min-height: 100vh;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .topbar {
+      width: 100%;
+      max-width: 1060px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .back-btn {
+      text-decoration: none;
+      background: #1e293b;
+      color: #e2e8f0;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      border: 1px solid #334155;
+    }
+    .back-btn:hover { background: #334155; }
+    h1 { font-size: 1.4rem; color: #f97316; font-weight: 900; }
+
+    .layout {
+      width: 100%;
+      max-width: 1060px;
+      display: grid;
+      grid-template-columns: 1fr 300px;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .arena-card {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* HUD Bars */
+    .hud {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+    .fighter-hud { display: flex; flex-direction: column; gap: 6px; }
+    .fighter-hud.right { text-align: right; }
+    .hud-name { font-size: 0.85rem; font-weight: 800; display: flex; justify-content: space-between; gap: 8px; }
+    .hearts { color: #ef4444; letter-spacing: 2px; font-size: 0.9rem; }
+    .bar-track {
+      height: 12px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #334155;
+    }
+    .hp-fill { height: 100%; background: linear-gradient(90deg, #ef4444, #f97316); width: 100%; transition: width 0.12s; }
+    .en-fill { height: 8px; background: linear-gradient(90deg, #06b6d4, #3b82f6); width: 50%; transition: width 0.12s; }
+    .en-track { height: 8px; }
+    .vs-badge {
+      font-weight: 900;
+      font-size: 1rem;
+      color: #f97316;
+      background: #1e293b;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+    }
+
+    .canvas-wrap { position: relative; width: 100%; }
+    canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 14px;
+      border: 2px solid #334155;
+      background: #111827;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 13, 22, 0.9);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      gap: 14px;
+      text-align: center;
+    }
+    .overlay.hidden { display: none; }
+    .overlay h2 { font-size: 1.8rem; color: #f97316; }
+
+    .select-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      width: 100%;
+      max-width: 460px;
+    }
+    .char-btn {
+      background: #1e293b;
+      border: 2px solid #334155;
+      border-radius: 12px;
+      padding: 10px;
+      color: #f8fafc;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s, transform 0.1s;
+    }
+    .char-btn:hover { transform: translateY(-2px); }
+    .char-btn.active { border-color: #f97316; background: #273549; }
+    .char-title { font-weight: 800; font-size: 0.95rem; display: flex; align-items: center; gap: 6px; }
+    .swatch { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+    .char-sub { font-size: 0.75rem; color: #94a3b8; margin-top: 2px; }
+
+    .btn {
+      background: #f97316;
+      color: #fff;
+      border: none;
+      padding: 10px 24px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    .btn:hover { background: #ea580c; }
+
+    .combo-feed {
+      min-height: 22px;
+      font-size: 0.82rem;
+      color: #fbbf24;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    /* Right Move Directory */
+    .directory {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .directory h3 { font-size: 1rem; color: #f97316; }
+    .dir-char { font-size: 0.85rem; color: #cbd5e1; font-weight: 700; padding-bottom: 6px; border-bottom: 1px solid #1e293b; }
+    .move-item {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.8rem;
+    }
+    .move-key {
+      display: inline-block;
+      background: #0f172a;
+      color: #38bdf8;
+      border: 1px solid #334155;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-family: monospace;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+    .move-desc { color: #e2e8f0; line-height: 1.35; }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="brand">
+      <a href="index.html" class="back-btn">← KratosPlays</a>
+      <h1>Kratos Brawl</h1>
+    </div>
+    <button class="btn" style="padding:7px 14px;font-size:0.85rem;" id="changeCharBtn">Change Fighter</button>
+  </div>
+
+  <div class="layout">
+    <div class="arena-card">
+      <div class="hud">
+        <div class="fighter-hud">
+          <div class="hud-name">
+            <span id="p1Name">Mage</span>
+            <span class="hearts" id="p1Hearts">♥♥♥♥♥</span>
+          </div>
+          <div class="bar-track"><div class="hp-fill" id="p1HpBar"></div></div>
+          <div class="bar-track en-track"><div class="en-fill" id="p1EnBar"></div></div>
+        </div>
+
+        <div class="vs-badge">VS</div>
+
+        <div class="fighter-hud right">
+          <div class="hud-name">
+            <span class="hearts" id="p2Hearts">♥♥♥♥♥</span>
+            <span id="p2Name">Swordsman</span>
+          </div>
+          <div class="bar-track"><div class="hp-fill" id="p2HpBar"></div></div>
+          <div class="bar-track en-track"><div class="en-fill" id="p2EnBar"></div></div>
+        </div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="arenaCanvas" width="700" height="390"></canvas>
+
+        <div class="overlay" id="selectOverlay">
+          <h2>Choose Your Fighter</h2>
+          <div class="select-grid" id="selectGrid"></div>
+          <button class="btn" id="startFightBtn">Start Fight</button>
+        </div>
+
+        <div class="overlay hidden" id="endOverlay">
+          <h2 id="endTitle">Victory!</h2>
+          <p id="endSub" style="color:#cbd5e1;font-size:0.95rem;"></p>
+          <button class="btn" id="rematchBtn">Fight Again</button>
+        </div>
+      </div>
+
+      <div class="combo-feed" id="comboFeed">Input Buffer: Ready</div>
+    </div>
+
+    <aside class="directory">
+      <h3>Move Directory</h3>
+      <div class="dir-char" id="dirCharLabel">Selected: Mage</div>
+      <div id="moveList" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </aside>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('arenaCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const ROSTER = {
+      mage: {
+        id: 'mage',
+        name: 'Mage',
+        role: 'Arcane & Frost Caster',
+        color: '#a855f7',
+        accent: '#e9d5ff',
+        basicLabel: 'Space — Arcane Blast: Fires an ordinary energy orb.',
+        zLabel: 'Z (25 Energy) — Deep Freeze: Freezes the rival in place for 1.8s.',
+        xLabel: 'X (40 Energy) — Nova Volley: Summons a barrage of 4 arcane blasts.',
+        comboLabel: '→ → ↑ ↓ — Starburst: Fires a high-impact twin burst.',
+        ultLabel: '← ↑ ↓ → (100 Energy) — Cataclysmic Rift: Summons a massive sky beam!'
+      },
+      archer: {
+        id: 'archer',
+        name: 'Archer',
+        role: 'Long-Range Marksman',
+        color: '#10b981',
+        accent: '#a7f3d0',
+        basicLabel: 'Space — Normal Arrow: Shoots a fast, straight arrow.',
+        zLabel: 'Z (25 Energy) — Frost Arrow: Fires a chilling arrow that slows & chills.',
+        xLabel: 'X (40 Energy) — Arrow Barrage: Unleashes a rapid rain of 5 arrows.',
+        comboLabel: '→ → ↑ ↓ — Piercing Volley: Fires a fast double-shot.',
+        ultLabel: '← ↑ ↓ → (100 Energy) — Tempest Hail: Calls down a storm of arrows!'
+      },
+      brawler: {
+        id: 'brawler',
+        name: 'Hand-to-Hand',
+        role: 'Close-Range Striker',
+        color: '#f97316',
+        accent: '#fed7aa',
+        basicLabel: 'Space — Power Punch: Delivers a quick close-range punch.',
+        zLabel: 'Z (25 Energy) — Nerve Strike: Paralyzes/stuns the rival on hit.',
+        xLabel: 'X (40 Energy) — One-Two Rush: Rapid-fire one-two punch combo!',
+        comboLabel: '→ → ↑ ↓ — Uppercut Slam: Heavy knockback strike.',
+        ultLabel: '← ↑ ↓ → (100 Energy) — Titan Barrage: Flurry of heavy blows!'
+      },
+      swordsman: {
+        id: 'swordsman',
+        name: 'Swordsman',
+        role: 'Blade Duelist',
+        color: '#38bdf8',
+        accent: '#bae6fd',
+        basicLabel: 'Space — Throwing Knife: Hurls a sharp throwing blade.',
+        zLabel: 'Z (25 Energy) — Blade Fan: Shoots multiple spread knives at once.',
+        xLabel: 'X (40 Energy) — Crescent Storm: Launches heavy slicing blades.',
+        comboLabel: '→ → ↑ ↓ — Twin Fang: Quick dual-blade throw.',
+        ultLabel: '← ↑ ↓ → (100 Energy) — Judgment Slash: Dramatic multi-slash shockwave!'
+      }
+    };
+
+    const ORDER = ['mage', 'archer', 'brawler', 'swordsman'];
+    let selectedId = 'mage';
+    let enemyId = 'swordsman';
+
+    // Build Character Select UI
+    const selectGrid = document.getElementById('selectGrid');
+    const moveList = document.getElementById('moveList');
+    const dirCharLabel = document.getElementById('dirCharLabel');
+
+    function renderSelect() {
+      selectGrid.innerHTML = ORDER.map(id => {
+        const c = ROSTER[id];
+        return `
+          <button class="char-btn ${id === selectedId ? 'active' : ''}" data-id="${id}">
+            <div class="char-title"><span class="swatch" style="background:${c.color}"></span>${c.name}</div>
+            <div class="char-sub">${c.role}</div>
+          </button>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.char-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedId = btn.dataset.id;
+          const others = ORDER.filter(x => x !== selectedId);
+          enemyId = others[Math.floor(Math.random() * others.length)];
+          renderSelect();
+          renderDirectory();
+        });
+      });
+    }
+
+    function renderDirectory() {
+      const c = ROSTER[selectedId];
+      dirCharLabel.textContent = `Selected: ${c.name}`;
+      const entries = [
+        { k: 'A / D', d: 'Move Left / Right' },
+        { k: 'W / S', d: 'W = Jump, S = Drop / Crouch' },
+        { k: 'Space', d: c.basicLabel.split('—')[1].trim() },
+        { k: 'Z', d: c.zLabel.split('—')[1].trim() },
+        { k: 'X', d: c.xLabel.split('—')[1].trim() },
+        { k: 'C (Hold)', d: 'Shield: Blocks incoming hits while using energy.' },
+        { k: '→ → ↑ ↓', d: c.comboLabel.split('—')[1].trim() },
+        { k: '← ↑ ↓ →', d: c.ultLabel.split('—')[1].trim() }
+      ];
+      moveList.innerHTML = entries.map(e => `
+        <div class="move-item">
+          <div class="move-key">${e.k}</div>
+          <div class="move-desc">${e.d}</div>
+        </div>
+      `).join('');
+    }
+
+    // ---- Combat State ----
+    const GROUND = 330;
+    const keys = {};
+    let arrowSeq = [];
+    let fighting = false;
+    let p1, p2, projectiles, effects, ultFlash;
+    let aiTimer = 0;
+
+    function makeFighter(charId, x, facing, isPlayer) {
+      const spec = ROSTER[charId];
+      return {
+        charId,
+        name: spec.name,
+        color: spec.color,
+        accent: spec.accent,
+        isPlayer,
+        x,
+        y: GROUND,
+        vx: 0,
+        vy: 0,
+        w: 38,
+        h: 58,
+        facing,
+        hp: 100,
+        maxHp: 100,
+        energy: 50,
+        maxEnergy: 100,
+        shielding: false,
+        frozenTimer: 0,
+        stunTimer: 0,
+        attackCooldown: 0,
+        animTimer: 0
+      };
+    }
+
+    function initFight() {
+      p1 = makeFighter(selectedId, 160, 1, true);
+      p2 = makeFighter(enemyId, 540, -1, false);
+      projectiles = [];
+      effects = [];
+      ultFlash = 0;
+      arrowSeq = [];
+      aiTimer = 30;
+      fighting = true;
+      document.getElementById('selectOverlay').classList.add('hidden');
+      document.getElementById('endOverlay').classList.add('hidden');
+      updateHud();
+    }
+
+    function updateHud() {
+      document.getElementById('p1Name').textContent = p1.name;
+      document.getElementById('p2Name').textContent = p2.name;
+      document.getElementById('p1HpBar').style.width = `${Math.max(0, (p1.hp / p1.maxHp) * 100)}%`;
+      document.getElementById('p2HpBar').style.width = `${Math.max(0, (p2.hp / p2.maxHp) * 100)}%`;
+      document.getElementById('p1EnBar').style.width = `${Math.max(0, (p1.energy / p1.maxEnergy) * 100)}%`;
+      document.getElementById('p2EnBar').style.width = `${Math.max(0, (p2.energy / p2.maxEnergy) * 100)}%`;
+
+      const h1 = Math.max(0, Math.ceil(p1.hp / 20));
+      const h2 = Math.max(0, Math.ceil(p2.hp / 20));
+      document.getElementById('p1Hearts').textContent = '♥'.repeat(h1) + '♡'.repeat(5 - h1);
+      document.getElementById('p2Hearts').textContent = '♥'.repeat(h2) + '♡'.repeat(5 - h2);
+    }
+
+    function spawnProj(owner, target, kind, offsetX = 0, offsetY = -30, speedX = 8, speedY = 0, dmg = 8, effect = null) {
+      projectiles.push({
+        owner,
+        target,
+        kind,
+        x: owner.x + owner.facing * (24 + offsetX),
+        y: owner.y + offsetY,
+        vx: owner.facing * speedX,
+        vy: speedY,
+        dmg,
+        effect,
+        life: 90,
+        color: owner.color
+      });
+    }
+
+    function doBasicAttack(attacker, target) {
+      if (attacker.attackCooldown > 0 || attacker.frozenTimer > 0 || attacker.stunTimer > 0) return;
+      attacker.attackCooldown = 18;
+      attacker.animTimer = 10;
+
+      if (attacker.charId === 'brawler') {
+        effects.push({ x: attacker.x + attacker.facing * 42, y: attacker.y - 30, r: 22, color: attacker.color, life: 10 });
+        if (Math.abs((attacker.x + attacker.facing * 42) - target.x) < 48 && Math.abs(attacker.y - target.y) < 55) {
+          applyDamage(target, 11, attacker.facing * 7);
+        }
+      } else if (attacker.charId === 'mage') {
+        spawnProj(attacker, target, 'orb', 0, -32, 8.5, 0, 9);
+      } else if (attacker.charId === 'archer') {
+        spawnProj(attacker, target, 'arrow', 0, -30, 11, 0, 9);
+      } else if (attacker.charId === 'swordsman') {
+        spawnProj(attacker, target, 'knife', 0, -30, 10, 0, 10);
+      }
+    }
+
+    function doSpecialZ(attacker, target) {
+      if (attacker.energy < 25 || attacker.attackCooldown > 0 || attacker.frozenTimer > 0 || attacker.stunTimer > 0) return;
+      attacker.energy -= 25;
+      attacker.attackCooldown = 26;
+      attacker.animTimer = 14;
+
+      if (attacker.charId === 'mage') {
+        spawnProj(attacker, target, 'ice', 0, -30, 9, 0, 10, 'freeze');
+      } else if (attacker.charId === 'archer') {
+        spawnProj(attacker, target, 'iceArrow', 0, -30, 11.5, 0, 11, 'freeze');
+      } else if (attacker.charId === 'brawler') {
+        effects.push({ x: attacker.x + attacker.facing * 45, y: attacker.y - 30, r: 26, color: '#facc15', life: 12 });
+        if (Math.abs((attacker.x + attacker.facing * 45) - target.x) < 54 && Math.abs(attacker.y - target.y) < 55) {
+          applyDamage(target, 10, attacker.facing * 4);
+          target.stunTimer = 85;
+        }
+      } else if (attacker.charId === 'swordsman') {
+        [-1.4, 0, 1.4].forEach(sy => {
+          spawnProj(attacker, target, 'knife', 0, -30, 9.5, sy, 8);
+        });
+      }
+    }
+
+    function doSpecialX(attacker, target) {
+      if (attacker.energy < 40 || attacker.attackCooldown > 0 || attacker.frozenTimer > 0 || attacker.stunTimer > 0) return;
+      attacker.energy -= 40;
+      attacker.attackCooldown = 34;
+      attacker.animTimer = 18;
+
+      if (attacker.charId === 'mage') {
+        for (let i = 0; i < 4; i++) {
+          setTimeout(() => {
+            if (fighting) spawnProj(attacker, target, 'orb', 0, -20 - i * 8, 9, (i - 1.5) * 0.7, 7);
+          }, i * 80);
+        }
+      } else if (attacker.charId === 'archer') {
+        for (let i = 0; i < 5; i++) {
+          setTimeout(() => {
+            if (fighting) spawnProj(attacker, target, 'arrow', 0, -28, 12, (i - 2) * 0.5, 6);
+          }, i * 65);
+        }
+      } else if (attacker.charId === 'brawler') {
+        // Rapid one-two punch rush
+        for (let i = 0; i < 4; i++) {
+          setTimeout(() => {
+            if (!fighting) return;
+            attacker.x = Math.max(40, Math.min(canvas.width - 40, attacker.x + attacker.facing * 18));
+            effects.push({ x: attacker.x + attacker.facing * 32, y: attacker.y - 32, r: 20, color: attacker.color, life: 8 });
+            if (Math.abs(attacker.x - target.x) < 65) {
+              applyDamage(target, 6, attacker.facing * 5);
+            }
+          }, i * 90);
+        }
+      } else if (attacker.charId === 'swordsman') {
+        [-2.2, -1, 0, 1, 2.2].forEach(sy => {
+          spawnProj(attacker, target, 'knife', 0, -30, 10.5, sy, 7);
+        });
+      }
+    }
+
+    function doComboBurst(attacker, target) {
+      if (attacker.frozenTimer > 0 || attacker.stunTimer > 0) return;
+      document.getElementById('comboFeed').textContent = `COMBO SPECIAL: → → ↑ ↓ (${attacker.name})`;
+      spawnProj(attacker, target, 'orb', 0, -34, 10, -1, 10);
+      spawnProj(attacker, target, 'orb', 12, -26, 10, 1, 10);
+    }
+
+    function doUltimate(attacker, target) {
+      if (attacker.energy < 100 || attacker.frozenTimer > 0 || attacker.stunTimer > 0) return;
+      attacker.energy = 0;
+      ultFlash = 26;
+      document.getElementById('comboFeed').textContent = `★ ULTIMATE ACTIVATED: ${attacker.name.toUpperCase()}! ★`;
+
+      // Big animated wave + beam
+      effects.push({ x: target.x, y: GROUND - 70, r: 95, color: attacker.color, life: 24, beam: true });
+      applyDamage(target, 28, attacker.facing * 14);
+      if (attacker.charId === 'mage') {
+        target.frozenTimer = 110;
+      } else if (attacker.charId === 'brawler' || attacker.charId === 'archer') {
+        target.stunTimer = 80;
+      }
+    }
+
+    function applyDamage(target, amount, knockVx) {
+      if (target.shielding && target.energy > 5) {
+        target.energy = Math.max(0, target.energy - 14);
+        effects.push({ x: target.x, y: target.y - 30, r: 34, color: '#38bdf8', life: 10 });
+        return;
+      }
+      target.hp = Math.max(0, target.hp - amount);
+      target.vx = knockVx;
+      effects.push({ x: target.x, y: target.y - 30, r: 24, color: '#ef4444', life: 10 });
+    }
+
+    // ---- Input & Arrow Sequence ----
+    function recordArrow(dir) {
+      arrowSeq.push(dir);
+      if (arrowSeq.length > 4) arrowSeq.shift();
+      const seqStr = arrowSeq.join(' ');
+      document.getElementById('comboFeed').textContent = `Arrows: ${seqStr || 'None'}`;
+
+      const comboMatch = ['Right', 'Right', 'Up', 'Down'].every((d, i) => arrowSeq[i] === d);
+      const ultMatch = ['Left', 'Up', 'Down', 'Right'].every((d, i) => arrowSeq[i] === d);
+
+      if (comboMatch) {
+        doComboBurst(p1, p2);
+        arrowSeq = [];
+      } else if (ultMatch && p1.energy >= 100) {
+        doUltimate(p1, p2);
+        arrowSeq = [];
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) {
+        e.preventDefault();
+      }
+      const firstPress = !keys[e.code];
+      keys[e.code] = true;
+
+      if (!fighting) return;
+
+      if (firstPress) {
+        if (e.code === 'ArrowLeft') recordArrow('Left');
+        if (e.code === 'ArrowRight') recordArrow('Right');
+        if (e.code === 'ArrowUp') recordArrow('Up');
+        if (e.code === 'ArrowDown') recordArrow('Down');
+
+        if (e.code === 'KeyW' && p1.y >= GROUND - 1 && p1.frozenTimer <= 0 && p1.stunTimer <= 0) {
+          p1.vy = -12.5;
+        }
+        if (e.code === 'Space') doBasicAttack(p1, p2);
+        if (e.code === 'KeyZ') doSpecialZ(p1, p2);
+        if (e.code === 'KeyX') doSpecialX(p1, p2);
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      keys[e.code] = false;
+    });
+
+    // ---- Update Loop ----
+    function updateFighter(f, other) {
+      if (f.attackCooldown > 0) f.attackCooldown--;
+      if (f.animTimer > 0) f.animTimer--;
+      if (f.frozenTimer > 0) f.frozenTimer--;
+      if (f.stunTimer > 0) f.stunTimer--;
+
+      f.energy = Math.min(f.maxEnergy, f.energy + 0.14);
+
+      if (f.isPlayer) {
+        f.shielding = !!keys['KeyC'] && f.energy > 2 && f.frozenTimer <= 0 && f.stunTimer <= 0;
+        if (f.shielding) f.energy = Math.max(0, f.energy - 0.25);
+
+        if (f.frozenTimer <= 0 && f.stunTimer <= 0 && !f.shielding) {
+          if (keys['KeyA']) { f.vx = -4.5; f.facing = -1; }
+          else if (keys['KeyD']) { f.vx = 4.5; f.facing = 1; }
+          else f.vx *= 0.72;
+
+          if (keys['KeyS'] && f.y < GROUND) f.vy += 1.2;
+        } else {
+          f.vx *= 0.8;
+        }
+      } else {
+        // Simple AI opponent
+        f.facing = other.x >= f.x ? 1 : -1;
+        f.shielding = false;
+        if (f.frozenTimer <= 0 && f.stunTimer <= 0) {
+          const dist = other.x - f.x;
+          if (Math.abs(dist) > 170) f.vx = Math.sign(dist) * 3.1;
+          else if (Math.abs(dist) < 75) f.vx = -Math.sign(dist) * 2.5;
+          else f.vx *= 0.75;
+
+          aiTimer--;
+          if (aiTimer <= 0) {
+            aiTimer = 38 + Math.floor(Math.random() * 28);
+            if (f.energy >= 100) doUltimate(f, other);
+            else if (f.energy >= 40 && Math.random() < 0.35) doSpecialX(f, other);
+            else if (f.energy >= 25 && Math.random() < 0.4) doSpecialZ(f, other);
+            else doBasicAttack(f, other);
+          }
+        } else {
+          f.vx *= 0.8;
+        }
+      }
+
+      f.vy += 0.65;
+      f.x += f.vx;
+      f.y += f.vy;
+
+      if (f.y >= GROUND) {
+        f.y = GROUND;
+        f.vy = 0;
+      }
+      f.x = Math.max(36, Math.min(canvas.width - 36, f.x));
+    }
+
+    function update() {
+      if (ultFlash > 0) ultFlash--;
+      updateFighter(p1, p2);
+      updateFighter(p2, p1);
+
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const pr = projectiles[i];
+        pr.x += pr.vx;
+        pr.y += pr.vy;
+        pr.life--;
+
+        const t = pr.target;
+        if (Math.abs(pr.x - t.x) < 28 && Math.abs(pr.y - (t.y - 28)) < 34) {
+          applyDamage(t, pr.dmg, Math.sign(pr.vx || 1) * 5);
+          if (pr.effect === 'freeze' && !t.shielding) t.frozenTimer = 105;
+          projectiles.splice(i, 1);
+          continue;
+        }
+        if (pr.life <= 0 || pr.x < -30 || pr.x > canvas.width + 30) {
+          projectiles.splice(i, 1);
+        }
+      }
+
+      for (let i = effects.length - 1; i >= 0; i--) {
+        effects[i].life--;
+        if (effects[i].life <= 0) effects.splice(i, 1);
+      }
+
+      updateHud();
+
+      if (p1.hp <= 0 || p2.hp <= 0) {
+        fighting = false;
+        const won = p2.hp <= 0;
+        document.getElementById('endTitle').textContent = won ? 'Victory!' : 'Defeated!';
+        document.getElementById('endSub').textContent = won
+          ? `${p1.name} defeated ${p2.name}!`
+          : `${p2.name} won this round.`;
+        document.getElementById('endOverlay').classList.remove('hidden');
+      }
+    }
+
+    // ---- Render ----
+    function drawFighter(f) {
+      ctx.save();
+      ctx.translate(f.x, f.y);
+
+      // Shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.beginPath();
+      ctx.ellipse(0, 4, 24, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Body
+      ctx.fillStyle = f.frozenTimer > 0 ? '#67e8f9' : f.color;
+      ctx.beginPath();
+      ctx.roundRect(-f.w / 2, -f.h, f.w, f.h, 8);
+      ctx.fill();
+
+      // Accent stripe
+      ctx.fillStyle = f.accent;
+      ctx.fillRect(-5, -f.h + 6, 10, f.h - 12);
+
+      // Eyes
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(f.facing * 4 - 4, -f.h + 14, 8, 6);
+
+      // Shield bubble
+      if (f.shielding) {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, -f.h / 2, 42, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Status labels
+      if (f.frozenTimer > 0) {
+        ctx.fillStyle = '#a5f3fc';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('FROZEN', 0, -f.h - 10);
+      } else if (f.stunTimer > 0) {
+        ctx.fillStyle = '#fde047';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('STUNNED', 0, -f.h - 10);
+      }
+
+      ctx.restore();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Arena backdrop
+      const grad = ctx.createLinearGradient(0, 0, 0, GROUND);
+      grad.addColorStop(0, '#0f172a');
+      grad.addColorStop(1, '#1e1b4b');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, GROUND);
+
+      // Floor
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, GROUND, canvas.width, canvas.height - GROUND);
+      ctx.fillStyle = '#f97316';
+      ctx.fillRect(0, GROUND, canvas.width, 3);
+
+      drawFighter(p1);
+      drawFighter(p2);
+
+      projectiles.forEach(pr => {
+        ctx.fillStyle = pr.effect === 'freeze' ? '#67e8f9' : pr.color;
+        ctx.beginPath();
+        ctx.arc(pr.x, pr.y, pr.kind === 'arrow' || pr.kind === 'iceArrow' ? 6 : 8, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      effects.forEach(ef => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ef.life / 16);
+        if (ef.beam) {
+          ctx.fillStyle = ef.color;
+          ctx.fillRect(ef.x - 28, 0, 56, GROUND);
+        }
+        ctx.strokeStyle = ef.color;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      if (ultFlash > 0) {
+        ctx.fillStyle = `rgba(249, 115, 22, ${ultFlash / 70})`;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    function loop() {
+      if (fighting) update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    document.getElementById('startFightBtn').addEventListener('click', initFight);
+    document.getElementById('rematchBtn').addEventListener('click', initFight);
+    document.getElementById('changeCharBtn').addEventListener('click', () => {
+      fighting = false;
+      document.getElementById('endOverlay').classList.add('hidden');
+      document.getElementById('selectOverlay').classList.remove('hidden');
+    });
+
+    renderSelect();
+    renderDirectory();
+    p1 = makeFighter(selectedId, 160, 1, true);
+    p2 = makeFighter(enemyId, 540, -1, false);
+    projectiles = [];
+    effects = [];
+    ultFlash = 0;
+    loop();
+  </script>
+</body>
+</html>
